@@ -1,18 +1,1 @@
-const express = require('express');
-const router = express.Router();
-const {
-  createGroup,
-  joinGroup,
-  listUserGroups,
-  getGroupDetails,
-  getGroupEmails,
-  sendGroupEmail
-} = require('../controllers/groupController');
-const authMiddleware = require('../middleware/authMiddleware');
-
-router.get('/', authMiddleware, listUserGroups);
-router.post('/', authMiddleware, createGroup);
-router.post('/:groupId/join', authMiddleware, joinGroup);
-router.get('/:groupId', authMiddleware, getGroupDetails);
-
-module.exports = router;
+const express=require('express');const router=express.Router();const c=require('../controllers/groupController');const auth=require('../middleware/authMiddleware');router.use(auth);router.get('/',c.listUserGroups);router.post('/',c.createGroup);router.post('/:groupId/join',c.joinGroup);router.get('/:groupId',c.getGroupDetails);module.exports=router;

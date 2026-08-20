@@ -1,4 +1,2 @@
-// Flaw: Hardcoded ADMIN_PASSWORD
-module.exports = { 
-  ADMIN_PASSWORD: 'super-secret-admin' 
-};
+// Administrator access is determined by the verified JWT role.
+module.exports = {};
