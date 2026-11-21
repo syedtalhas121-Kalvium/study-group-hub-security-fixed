@@ -8,7 +8,10 @@ const serverRoot = path.join(projectRoot, 'server');
 const read = (relativePath) => fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
 
 test('no hardcoded secrets or debug route remain', () => {
-  const source = fs.readdirSync(serverRoot, { recursive: true }).filter((entry) => !entry.startsWith('test/') && (entry.endsWith('.js') || entry.endsWith('.ts'))).map((entry) => read(path.relative(projectRoot, path.join(serverRoot, entry)))).join('\n');
+  const source = fs.readdirSync(serverRoot, { recursive: true }).filter((entry) => {
+    const absolutePath = path.join(serverRoot, entry);
+    return fs.statSync(absolutePath).isFile() && !entry.startsWith('test/') && (entry.endsWith('.js') || entry.endsWith('.ts'));
+  }).map((entry) => read(path.relative(projectRoot, path.join(serverRoot, entry)))).join('\n');
   assert.doesNotMatch(source, /my-insecure-jwt-secret|super-secret-admin|postgresql:\/\/postgres:password/);
   assert.doesNotMatch(source, /\/api\/debug/);
 });
@@ -28,3 +31,10 @@ test('restricted routes and safe projections are present', () => {
 });
 
 test('logger does not serialize request bodies', () => assert.doesNotMatch(read('server/middleware/logger.js'), /req\.body/));
+
+test('role schema change has a backward-compatible Prisma migration', () => {
+  const schema = read('server/prisma/schema.prisma');
+  const migration = read('server/prisma/migrations/20261121000000_add_user_role/migration.sql');
+  assert.match(schema, /role\s+String\s+@default\("user"\)/);
+  assert.match(migration, /ADD COLUMN "role" TEXT NOT NULL DEFAULT 'user'/);
+});
