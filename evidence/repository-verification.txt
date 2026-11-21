@@ -1,0 +1,22 @@
+$ git status --short --branch
+## [32msecurity-fixes[m...[31morigin/security-fixes[m
+ [31mM[m Changes.md
+ [31mM[m server/prisma/schema.prisma
+ [31mM[m server/test/security.test.js
+[31m??[m evidence-security-test-output.txt
+[31m??[m evidence/
+[31m??[m server/prisma/migrations/
+
+$ git log --oneline --decorate -3
+[33m70fc15c[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32msecurity-fixes[m[33m, [m[1;31morigin/security-fixes[m[33m, [m[1;31morigin/HEAD[m[33m)[m fix: resolve all security vulnerabilities in Study Group Hub
+[33m66326b4[m[33m ([m[1;31morigin/main[m[33m)[m chore: import starter Study Group Hub assignment
+
+$ find server/prisma/migrations -maxdepth 3 -type f -print
+server/prisma/migrations/20261121000000_add_user_role/migration.sql
+server/prisma/migrations/migration_lock.toml
+
+$ migration
+-- Add the role used by JWT claims and role-based authorization.
+-- The default keeps existing users valid when this migration is applied.
+ALTER TABLE "User"
+  ADD COLUMN "role" TEXT NOT NULL DEFAULT 'user';

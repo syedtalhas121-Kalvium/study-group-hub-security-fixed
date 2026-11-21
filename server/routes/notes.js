@@ -1,10 +1,1 @@
-const express = require('express');
-const router = express.Router();
-const { createNote, getNotesByGroup, deleteNote } = require('../controllers/noteController');
-const authMiddleware = require('../middleware/authMiddleware');
-
-router.post('/', authMiddleware, createNote);
-router.get('/:groupId', authMiddleware, getNotesByGroup);
-router.post('/:id/delete', authMiddleware, deleteNote); // Use POST for deletion with password payload
-
-module.exports = router;
+const express=require('express');const router=express.Router();const c=require('../controllers/noteController');const auth=require('../middleware/authMiddleware');router.use(auth);router.post('/',c.createNote);router.get('/:groupId',c.getNotesByGroup);router.delete('/:id',c.deleteNote);router.post('/:id/delete',c.deleteNote);module.exports=router;

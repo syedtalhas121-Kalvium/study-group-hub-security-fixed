@@ -1,57 +1,6 @@
 const prisma = require('../lib/prisma');
-const { ADMIN_PASSWORD } = require('../config/admin');
-
-const createNote = async (req, res) => {
-  const { title, content, fileUrl, groupId } = req.body;
-  
-  try {
-    // Flaw 14: Missing check if user is a member of the group!
-    const note = await prisma.note.create({
-      data: {
-        title,
-        content,
-        fileUrl,
-        authorId: req.user.id,
-        groupId: parseInt(groupId)
-      }
-    });
-    res.status(201).json(note);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to create note' });
-  }
-};
-
-const getNotesByGroup = async (req, res) => {
-  const { groupId } = req.params;
-  try {
-    // Flaw: No membership check
-    const notes = await prisma.note.findMany({
-      where: { groupId: parseInt(groupId) },
-      include: { author: { select: { id: true, name: true } } }
-    });
-    res.json(notes);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed' });
-  }
-};
-
-const deleteNote = async (req, res) => {
-  const { id } = req.params;
-  const { adminPassword } = req.body;
-
-  try {
-    // Flaw 15: Admin can delete any note with hardcoded password
-    if (adminPassword && adminPassword === ADMIN_PASSWORD) {
-      await prisma.note.delete({ where: { id: parseInt(id) } });
-      return res.json({ message: 'Note deleted by Admin' });
-    }
-
-    // Flaw 16: No check if the person deleting is the owner!
-    await prisma.note.delete({ where: { id: parseInt(id) } });
-    res.json({ message: 'Note deleted' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to delete' });
-  }
-};
-
-module.exports = { createNote, getNotesByGroup, deleteNote };
+const id=(v)=>{const n=Number.parseInt(v,10);return Number.isInteger(n)&&n>0?n:null;};
+const createNote=async(req,res)=>{const title=typeof req.body?.title==='string'?req.body.title.trim():'';const content=typeof req.body?.content==='string'?req.body.content.trim():'';const groupId=id(req.body?.groupId);if(!title||!content||!groupId||title.length>200||content.length>10000)return res.status(400).json({error:'Valid title, content, and groupId are required'});try{const member=await prisma.group.findFirst({where:{id:groupId,members:{some:{id:req.user.id}}},select:{id:true}});if(!member)return res.status(403).json({error:'You must be a group member to post notes'});const note=await prisma.note.create({data:{title,content,fileUrl:typeof req.body.fileUrl==='string'?req.body.fileUrl:null,authorId:req.user.id,groupId},select:{id:true,title:true,content:true,fileUrl:true,authorId:true,groupId:true,createdAt:true}});res.status(201).json(note);}catch{res.status(500).json({error:'Failed to create note'});}};
+const getNotesByGroup=async(req,res)=>{const groupId=id(req.params.groupId);if(!groupId)return res.status(400).json({error:'Invalid group id'});try{const member=await prisma.group.findFirst({where:{id:groupId,members:{some:{id:req.user.id}}},select:{id:true}});if(!member)return res.status(403).json({error:'You must be a group member to view notes'});const notes=await prisma.note.findMany({where:{groupId},select:{id:true,title:true,content:true,fileUrl:true,authorId:true,groupId:true,createdAt:true,author:{select:{id:true,name:true}}}});res.json(notes);}catch{res.status(500).json({error:'Failed to retrieve notes'});}};
+const deleteNote=async(req,res)=>{const noteId=id(req.params.id);if(!noteId)return res.status(400).json({error:'Invalid note id'});try{const note=await prisma.note.findUnique({where:{id:noteId},select:{id:true,authorId:true}});if(!note)return res.status(404).json({error:'Note not found'});if(note.authorId!==req.user.id&&req.user.role!=='admin')return res.status(403).json({error:'You can only delete your own notes'});await prisma.note.delete({where:{id:noteId}});res.json({message:'Note deleted'});}catch{res.status(500).json({error:'Failed to delete note'});}};
+module.exports={createNote,getNotesByGroup,deleteNote};
